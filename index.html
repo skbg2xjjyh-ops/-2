@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>小市长，大战略：乐清产业升级模拟器</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --accent: #3498db;
+            --gold: #f1c40f;
+            --success: #27ae60;
+            --danger: #e74c3c;
+            --bg-grad: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            --glass: rgba(255, 255, 255, 0.95);
+            --shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+            
+            /* 分类主题色 */
+            --theme-hor: #3498db; /* 横向 - 蓝 */
+            --theme-ver: #9b59b6; /* 纵向 - 紫 */
+            --theme-exp: #e67e22; /* 拓展 - 橙 */
+            --theme-env: #2ecc71; /* 环保 - 绿 */
+            --theme-evt: #e74c3c; /* 事件 - 红 */
+        }
+
+        /* 基础重置与字体 */
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: "Segoe UI", "Microsoft YaHei", sans-serif; -webkit-tap-highlight-color: transparent; user-select: none; }
+        body { background: var(--bg-grad); height: 100vh; overflow: hidden; color: #333; position: relative; }
+        
+        /* 动态背景图案 - 降低透明度减少视觉干扰 */
+        .bg-pattern {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; opacity: 0.05;
+            background-image: radial-gradient(#2c3e50 1px, transparent 1px); background-size: 20px 20px;
+        }
+
+        /* 布局容器 */
+        .game-container {
+            max-width: 1400px; margin: 0 auto; height: 100%; display: flex; flex-direction: column; padding: 10px;
+        }
+
+        /* 顶部 HUD */
+        .hud-panel {
+            display: grid; grid-template-columns: 1fr 3fr; gap: 15px; padding: 10px;
+            background: var(--glass); border-radius: 15px; box-shadow: var(--shadow); margin-bottom: 10px; align-items: center;
+        }
+        
+        .game-title h1 { font-size: 1.2rem; color: var(--primary); font-weight: 800; letter-spacing: 1px; }
+        .game-title span { font-size: 0.8rem; color: #666; }
+
+        .resources-bar { display: flex; justify-content: space-around; background: rgba(0,0,0,0.03); border-radius: 10px; padding: 8px; }
+        .res-item { display: flex; flex-direction: column; align-items: center; min-width: 80px; position: relative; }
+        .res-icon { font-size: 1.2rem; margin-bottom: 2px; }
+        .res-val { font-weight: 800; font-size: 1.1rem; color: var(--primary); transition: transform 0.2s; }
+        .res-label { font-size: 0.7rem; color: #7f8c8d; }
+
+        /* 四大指标仪表盘 */
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 10px; }
+        .stat-card { background: var(--glass); padding: 10px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: relative; overflow: hidden; }
+        .stat-header { display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: bold; margin-bottom: 5px; }
+        .progress-track { height: 8px; background: #eee; border-radius: 4px; overflow: hidden; }
+        .progress-fill { height: 100%; width: 50%; transition: width 0.8s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+        /* 主游戏区 */
+        .main-stage { flex: 1; display: flex; gap: 15px; overflow: hidden; position: relative; }
+        
+        /* 左侧：决策面板 */
+        .decision-board {
+            flex: 2; background: var(--glass); border-radius: 15px; box-shadow: var(--shadow);
+            display: flex; flex-direction: column; overflow: hidden; border: 2px solid white;
+        }
+        .board-header { padding: 15px; background: linear-gradient(90deg, var(--primary), #34495e); color: white; display: flex; justify-content: space-between; align-items: center; }
+        .board-title { font-size: 1.2rem; font-weight: bold; }
+        .year-badge { background: var(--gold); color: #333; padding: 2px 8px; border-radius: 4px; font-weight: bold; font-size: 0.9rem; }
+        
+        .board-content { padding: 20px; overflow-y: auto; flex: 1; }
+        .year-desc { font-size: 1rem; color: #555; margin-bottom: 20px; padding: 10px; background: #f8f9fa; border-left: 4px solid var(--accent); border-radius: 0 4px 4px 0; }
+
+        /* 选项卡片 */
+        .option-card {
+            background: white; border: 1px solid #eee; border-radius: 10px; padding: 15px; margin-bottom: 15px;
+            transition: all 0.2s; position: relative;
+        }
+        .option-card:hover { transform: translateY(-3px); box-shadow: 0 5px 15px rgba(0,0,0,0.08); border-color: var(--accent); }
+        .option-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .opt-name { font-weight: bold; color: var(--primary); font-size: 1.05rem; }
+        .opt-cost-badge { background: #ffeaa7; color: #d35400; padding: 2px 8px; border-radius: 12px; font-size: 0.8rem; font-weight: bold; }
+        
+        input[type=range] { width: 100%; margin: 10px 0; accent-color: var(--accent); cursor: pointer; }
+        .effect-preview { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 8px; min-height: 24px; }
+        .effect-tag { font-size: 0.75rem; padding: 2px 6px; border-radius: 4px; font-weight: bold; opacity: 0; animation: popIn 0.3s forwards; }
+
+        /* 底部按钮栏 */
+        .action-bar { padding: 15px; border-top: 1px solid #eee; display: flex; justify-content: center; gap: 20px; background: rgba(255,255,255,0.8); }
+        .btn-game {
+            padding: 10px 30px; border: none; border-radius: 25px; font-weight: bold; cursor: pointer; font-size: 1rem;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.2); transition: all 0.1s; display: flex; align-items: center; gap: 8px; justify-content: center;
+        }
+        .btn-game:active { transform: translateY(4px); box-shadow: none; }
+        .btn-primary { background: var(--accent); color: white; }
+        .btn-confirm { background: var(--success); color: white; }
+        .btn-reset { background: #95a5a6; color: white; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn:disabled { background: #bdc3c7; cursor: not-allowed; transform: none; box-shadow: none; }
+
+        /* 右侧：秘书与情报 */
+        .side-panel { flex: 1; display: flex; flex-direction: column; gap: 15px; min-width: 300px; }
+        .secretary-widget {
+            background: var(--glass); border-radius: 15px; padding: 15px; box-shadow: var(--shadow); flex: 1;
+            display: flex; flex-direction: column; position: relative; overflow: hidden;
+        }
+        
+        /* ----------------------- 
+           帅气秘书 CSS 4.0 (洗心革面版)
+           ----------------------- */
+        .avatar-stage { 
+            height: 180px; position: relative; display: flex; justify-content: center; align-items: flex-end; 
+            margin-bottom: 5px; z-index: 2; overflow: visible;
+        }
+        
+        .handsome-secretary {
+            position: relative; width: 120px; height: 160px;
+            animation: breathe 4s ease-in-out infinite;
+        }
+
+        /* --- 身体部分 (层级：最底层) --- */
+        .sec-body-group {
+            position: absolute; bottom: 0; left: 10px; width: 100px; height: 60px; z-index: 10;
+        }
+        .sec-suit {
+            position: absolute; bottom: 0; left: 0; width: 100%; height: 100%;
+            background: #2c3e50; border-radius: 25px 25px 0 0;
+            box-shadow: inset 5px 0 10px rgba(0,0,0,0.2);
+        }
+        .sec-shirt {
+            position: absolute; bottom: 0; left: 35%; width: 30%; height: 90%;
+            background: #fff;
+            clip-path: polygon(15% 0, 85% 0, 50% 100%);
+        }
+        .sec-tie {
+            position: absolute; bottom: 0; left: 45%; width: 10%; height: 70%;
+            background: linear-gradient(180deg, #e74c3c 0%, #c0392b 100%);
+            border-radius: 2px;
+            box-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        /* --- 头部整体容器 (负责旋转动画) --- */
+        .sec-head-wrapper {
+            position: absolute; top: 15px; left: 30px; width: 60px; height: 80px;
+            transform-origin: bottom center;
+            animation: headMove 5s ease-in-out infinite alternate;
+            z-index: 20;
+        }
+
+        /* 1. 后脑勺头发 (放在最后面) */
+        .sec-hair-back {
+            position: absolute; top: -5px; left: -8px; width: 76px; height: 70px;
+            background: #2d3436; 
+            border-radius: 25px 25px 20px 20px;
+            z-index: 1; /* 最底层 */
+        }
+
+        /* 2. 脖子 (连接处) */
+        .sec-neck {
+            position: absolute; bottom: -10px; left: 15px; width: 30px; height: 20px;
+            background: #ffdfc4;
+            border-radius: 0 0 10px 10px;
+            box-shadow: inset 0 5px 5px rgba(0,0,0,0.1); /* 阴影增加立体感 */
+            z-index: 2;
+        }
+
+        /* 3. 脸蛋 (关键！必须是独立层) */
+        .sec-face {
+            position: absolute; top: 0; left: 0; width: 60px; height: 75px;
+            background: #ffeaa7; /* 更加白皙的肤色 */
+            background: linear-gradient(135deg, #fff1c1 0%, #ffdfc4 100%);
+            border-radius: 12px 12px 25px 25px; /* 帅气瓜子脸 */
+            box-shadow: -2px 2px 5px rgba(0,0,0,0.05);
+            z-index: 3; overflow: hidden; /* 防止眼睛嘴巴跑出去 */
+        }
+
+        /* 脸颊红晕 (气色好) */
+        .sec-blush {
+            position: absolute; top: 45px; width: 12px; height: 6px; 
+            background: #ff7675; opacity: 0.3; border-radius: 50%;
+        }
+        .sec-blush.left { left: 5px; }
+        .sec-blush.right { right: 5px; }
+
+        /* 4. 五官 (在脸皮上面) */
+        .sec-eyebrow {
+            position: absolute; top: 30px; width: 18px; height: 3px; background: #2d3436; border-radius: 2px; z-index: 5;
+        }
+        .sec-eyebrow.left { left: 6px; transform: rotate(5deg); }
+        .sec-eyebrow.right { right: 6px; transform: rotate(-5deg); }
+
+        .sec-eye {
+            position: absolute; top: 38px; width: 10px; height: 10px; background: #2d3436; border-radius: 50%; z-index: 5;
+            animation: blink-sharp 4s infinite;
+        }
+        /* 眼睛高光 (亮晶晶) */
+        .sec-eye::after {
+            content: ''; position: absolute; top: 2px; left: 2px; width: 3px; height: 3px; background: white; border-radius: 50%;
+        }
+        .sec-eye.left { left: 10px; }
+        .sec-eye.right { right: 10px; }
+
+        /* 金丝眼镜 (带镜片反光) */
+        .sec-glasses {
+            position: absolute; top: 35px; width: 22px; height: 14px; 
+            border: 2px solid #f1c40f; /* 金色边框 */
+            background: rgba(255, 255, 255, 0.2); /* 镜片质感 */
+            border-radius: 4px; z-index: 6;
+        }
+        .sec-glasses.left { left: 4px; }
+        .sec-glasses.right { right: 4px; }
+        .sec-glasses-bridge {
+            position: absolute; top: 41px; left: 26px; width: 8px; height: 2px; background: #f1c40f; z-index: 6;
+        }
+
+        .sec-mouth {
+            position: absolute; bottom: 12px; left: 25px; width: 10px; height: 3px;
+            background: #e17055; border-radius: 2px; z-index: 5;
+        }
+        /* 说话时嘴巴动 */
+        .sec-head-wrapper.talking .sec-mouth {
+            height: 8px; border-radius: 50%; animation: talk-s 0.2s infinite; background: #d35400;
+        }
+
+        /* 5. 前额刘海 (最上层) */
+        .sec-hair-front {
+            position: absolute; top: -5px; left: -2px; width: 66px; height: 35px;
+            background: #2d3436;
+            border-radius: 20px 5px 30px 0; /* 逗号刘海 */
+            z-index: 7;
+            box-shadow: 2px 2px 0 rgba(0,0,0,0.1);
+        }
+        /* 头发高光 */
+        .sec-hair-front::before {
+            content: ''; position: absolute; top: 8px; left: 10px; width: 20px; height: 5px; 
+            background: rgba(255,255,255,0.1); border-radius: 10px; transform: rotate(-10deg);
+        }
+
+        /* ----------------------- 
+           通用UI组件 
+           ----------------------- */
+
+        .dialog-box {
+            background: white; border: 2px solid var(--primary); border-radius: 12px; padding: 15px;
+            position: relative; margin-top: 10px; min-height: 100px;
+            font-size: 0.95rem; line-height: 1.5; color: #2c3e50;
+        }
+        .dialog-box::after {
+            content: ''; position: absolute; top: -10px; left: 50%; margin-left: -10px;
+            border-width: 0 10px 10px; border-style: solid; border-color: transparent transparent var(--primary) transparent;
+        }
+        
+        .status-container { display: flex; flex-wrap: wrap; gap: 5px; min-height: 30px; }
+        .buff-tag { font-size: 0.75rem; padding: 2px 8px; border-radius: 10px; background: #e74c3c; color: white; animation: popIn 0.3s; }
+
+        /* 模态框通用 */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); backdrop-filter: blur(5px); z-index: 1000; align-items: center; justify-content: center; }
+        .modal-content {
+            background: white; width: 90%; max-width: 600px; border-radius: 20px; padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3); transform: scale(0.9); opacity: 0; transition: all 0.3s;
+            max-height: 85vh; overflow-y: auto; border: 4px solid var(--primary);
+        }
+        .modal.show .modal-content { transform: scale(1); opacity: 1; }
+        
+        /* 事件/提案卡片 */
+        .event-card { text-align: center; }
+        .event-title { font-size: 1.5rem; color: var(--danger); margin-bottom: 10px; font-weight: 900; }
+        .choice-btn {
+            width: 100%; padding: 15px; margin: 10px 0; border: 2px solid #eee; border-radius: 10px;
+            background: #f8f9fa; cursor: pointer; text-align: left; transition: all 0.2s; position: relative; overflow: hidden;
+        }
+        .choice-btn:hover { border-color: var(--accent); background: #ebf5fb; }
+        .choice-btn::before { content: "➜"; position: absolute; right: 15px; opacity: 0; transition: 0.2s; color: var(--accent); }
+        .choice-btn:hover::before { opacity: 1; right: 10px; }
+
+        /* 新：年度总结弹窗样式 */
+        .year-summary-box { text-align: center; }
+        .year-summary-title { font-size: 1.8rem; color: var(--primary); margin-bottom: 20px; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        .delta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 20px 0; }
+        .delta-item { background: #f8f9fa; padding: 10px; border-radius: 8px; font-weight: bold; }
+        .delta-val.pos { color: var(--success); }
+        .delta-val.neg { color: var(--danger); }
+
+        /* 新：酷炫终局总结样式 */
+        #final-report-modal .modal-content { max-width: 900px; background: #f0f2f5; padding: 0; border: none; overflow: hidden; display: flex; flex-direction: column; max-height: 90vh; }
+        .report-header { background: var(--primary); color: white; padding: 20px; text-align: center; box-shadow: 0 4px 10px rgba(0,0,0,0.1); z-index: 10; }
+        .report-scroll-area { overflow-y: auto; padding: 20px; flex: 1; }
+        
+        .report-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;
+        }
+        
+        .summary-card {
+            background: white; border-radius: 15px; padding: 20px; box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            opacity: 0; transform: translateY(20px); animation: slideUp 0.5s forwards; border-top: 5px solid #ccc;
+        }
+        
+        /* 不同分类的配色 */
+        .card-hor { border-color: var(--theme-hor); } .card-hor h3 { color: var(--theme-hor); }
+        .card-ver { border-color: var(--theme-ver); } .card-ver h3 { color: var(--theme-ver); }
+        .card-exp { border-color: var(--theme-exp); } .card-exp h3 { color: var(--theme-exp); }
+        .card-env { border-color: var(--theme-env); } .card-env h3 { color: var(--theme-env); }
+        .card-evt { border-color: var(--theme-evt); } .card-evt h3 { color: var(--theme-evt); }
+
+        .summary-card h3 { margin-bottom: 15px; font-size: 1.1rem; display: flex; align-items: center; gap: 8px; }
+        .report-list { list-style: none; }
+        .report-item { 
+            padding: 8px 0; border-bottom: 1px dashed #eee; font-size: 0.9rem; display: flex; justify-content: space-between;
+        }
+        .report-item:last-child { border-bottom: none; }
+        .item-val { font-weight: bold; color: #555; }
+
+        /* 开始屏幕 */
+        #start-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-grad); z-index: 2000;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+        .start-btn {
+            padding: 15px 50px; font-size: 1.5rem; background: var(--success); color: white;
+            border: none; border-radius: 50px; cursor: pointer; margin-top: 30px;
+            box-shadow: 0 10px 20px rgba(39, 174, 96, 0.4); animation: pulse 2s infinite;
+        }
+
+        /* 动画定义 */
+        @keyframes blink-sharp { 0%, 96%, 100% { transform: scaleY(1); } 98% { transform: scaleY(0.1); } }
+        @keyframes talk-s { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.5); } }
+        @keyframes breathe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+        @keyframes headMove { 0% { transform: rotate(0deg); } 100% { transform: rotate(1deg); } }
+        @keyframes popIn { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+        @keyframes floatUp { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(-30px); opacity: 0; } }
+        @keyframes slideUp { to { opacity: 1; transform: translateY(0); } }
+
+        /* 飘字特效 */
+        .floating-text {
+            position: absolute; font-weight: bold; font-size: 1.2rem; pointer-events: none; z-index: 999;
+            text-shadow: 1px 1px 0 #fff; animation: floatUp 1.5s ease-out forwards;
+        }
+        .float-plus { color: var(--success); }
+        .float-minus { color: var(--danger); }
+
+        /* 媒体查询 */
+        @media (max-width: 900px) {
+            .game-container { overflow-y: auto; height: auto; }
+            .hud-panel { grid-template-columns: 1fr; }
+            .main-stage { flex-direction: column; }
+            .side-panel { order: -1; min-width: auto; }
+            .stats-grid { grid-template-columns: 1fr 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 开始封面 -->
+    <div id="start-screen">
+        <h1 style="font-size: 3rem; color: var(--primary); text-shadow: 0 2px 0 rgba(255,255,255,0.5);">乐清市长模拟器</h1>
+        <p style="font-size: 1.2rem; color: #555; margin-top: 10px;">打造国际智能电气与绿色科技中心</p>
+        <button class="start-btn" id="real-start-btn">开始执政</button>
+    </div>
+
+    <div class="bg-pattern"></div>
+    
+    <div class="game-container">
+        <!-- 顶部HUD -->
+        <div class="hud-panel">
+            <div class="game-title">
+                <h1>小市长，大战略</h1>
+                <span id="game-year-display">第 1 年 / 共 10 年</span>
+            </div>
+            
+            <div class="resources-bar">
+                <div class="res-item">
+                    <span class="res-icon">💰</span>
+                    <span class="res-val" id="budget">100</span>
+                    <span class="res-label">财政(亿)</span>
+                </div>
+                <div class="res-item">
+                    <span class="res-icon">🏛️</span>
+                    <span class="res-val" id="political-capital">100</span>
+                    <span class="res-label">政治资本</span>
+                </div>
+                <div class="res-item">
+                    <span class="res-icon">😊</span>
+                    <span class="res-val" id="public-satisfaction">70</span>
+                    <span class="res-label">满意度</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 四大指标 -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-header"><span>📈 经济实力</span><span id="economic-value">50</span></div>
+                <div class="progress-track"><div class="progress-fill" id="economic-progress" style="width: 50%; background: #3498db;"></div></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-header"><span>🏡 人民生活</span><span id="living-value">50</span></div>
+                <div class="progress-track"><div class="progress-fill" id="living-progress" style="width: 50%; background: #2ecc71;"></div></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-header"><span>🌳 生态环境</span><span id="environment-value">50</span></div>
+                <div class="progress-track"><div class="progress-fill" id="environment-progress" style="width: 50%; background: #1abc9c;"></div></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-header"><span>🛡️ 产业韧性</span><span id="resilience-value">50</span></div>
+                <div class="progress-track"><div class="progress-fill" id="resilience-progress" style="width: 50%; background: #9b59b6;"></div></div>
+            </div>
+        </div>
+
+        <!-- 主游戏区域 -->
+        <div class="main-stage">
+            <!-- 决策区 -->
+            <div class="decision-board">
+                <div class="board-header">
+                    <div class="board-title" id="decision-title">年度决策会议</div>
+                    <div class="year-badge" id="round-badge">YEAR 1</div>
+                </div>
+                <div class="board-content" id="decision-content">
+                    <!-- 动态注入内容 -->
+                </div>
+            </div>
+
+            <!-- 右侧情报区 -->
+            <div class="side-panel">
+                <div class="secretary-widget">
+                    
+                    <!-- 帅气小吴的舞台 (重构版) -->
+                    <div class="avatar-stage">
+                        <div class="handsome-secretary">
+                            <!-- 身体层 -->
+                            <div class="sec-body-group">
+                                <div class="sec-suit"></div>
+                                <div class="sec-shirt"></div>
+                                <div class="sec-tie"></div>
+                            </div>
+                            <!-- 头部包装器 -->
+                            <div class="sec-head-wrapper" id="secretary-face">
+                                <div class="sec-hair-back"></div>
+                                <div class="sec-neck"></div>
+                                <div class="sec-face">
+                                    <div class="sec-blush left"></div>
+                                    <div class="sec-blush right"></div>
+                                    <div class="sec-eyebrow left"></div>
+                                    <div class="sec-eyebrow right"></div>
+                                    <div class="sec-eye left"></div>
+                                    <div class="sec-eye right"></div>
+                                    <div class="sec-glasses left"></div>
+                                    <div class="sec-glasses right"></div>
+                                    <div class="sec-glasses-bridge"></div>
+                                    <div class="sec-mouth"></div>
+                                </div>
+                                <div class="sec-hair-front"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="dialog-box" id="secretary-text">
+                        正在整理本年度文件...
+                    </div>
+                    <div class="status-container" id="status-effects" style="margin-top:10px;">
+                        <!-- Buff显示 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 弹窗模态框 -->
+    <div class="modal" id="event-modal">
+        <div class="modal-content event-card">
+            <h2 class="event-title" id="event-title">突发事件</h2>
+            <div style="text-align:left; background:#fff8e1; padding:10px; border-radius:5px; margin-bottom:10px;" id="event-background"></div>
+            <p style="margin-bottom:20px; color:#555;" id="event-briefing"></p>
+            <div id="event-choices"></div>
+        </div>
+    </div>
+
+    <div class="modal" id="proposal-modal">
+        <div class="modal-content event-card" style="border-color: var(--accent);">
+            <h2 class="event-title" style="color:var(--accent)" id="proposal-title">特殊提案</h2>
+            <div style="text-align:left; background:#e8f4fd; padding:10px; border-radius:5px; margin-bottom:10px;" id="proposal-background"></div>
+            <p style="margin-bottom:20px; color:#555;" id="proposal-briefing"></p>
+            <div id="proposal-choices"></div>
+        </div>
+    </div>
+
+    <!-- 年度总结模态框 -->
+    <div class="modal" id="year-summary-modal">
+        <div class="modal-content year-summary-box">
+            <h2 class="year-summary-title">📅 本年度工作总结</h2>
+            <p style="color:#666">市长，这是我们这一年的工作成果统计：</p>
+            
+            <div class="delta-grid" id="year-summary-grid">
+                <!-- JS生成 -->
+            </div>
+            
+            <p style="margin-bottom: 20px; font-size: 0.9rem; color: #888;">您可以选择继续新的任期，或在此刻结束任期并查看最终政绩报告。</p>
+            
+            <div class="action-bar" style="background:none; border:none; padding:0;">
+                <button class="btn-game btn-danger" id="early-retire-btn">🏁 结束任期 & 总结</button>
+                <button class="btn-game btn-confirm" id="next-year-btn">📅 开启新的一年</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 最终酷炫总结报告 -->
+    <div class="modal" id="final-report-modal">
+        <div class="modal-content">
+            <div class="report-header">
+                <h2 style="font-size:2rem; margin-bottom:5px;">🎖️ 任期政绩总览 🎖️</h2>
+                <p id="final-score-text">乐清市产业升级战略执行报告</p>
+            </div>
+            <div class="report-scroll-area">
+                <div class="report-grid" id="final-report-grid">
+                    <!-- 动态生成的卡片将在这里 -->
+                </div>
+                <div style="text-align:center; margin-top:30px; margin-bottom: 20px;">
+                    <button class="btn-game btn-confirm" id="restart-btn" style="width:200px; margin:0 auto; background: var(--primary);">🔄 再任一届</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        'use strict';
+
+        // --- 优化后的音频系统 (纯SFX，移除高能耗BGM循环) ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        const AudioManager = {
+            init: function() { if (audioCtx.state === 'suspended') audioCtx.resume(); },
+            playSFX: function(type) {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                const now = audioCtx.currentTime;
+                
+                if (type === 'click') { 
+                    osc.frequency.setValueAtTime(600, now); osc.frequency.exponentialRampToValueAtTime(300, now + 0.1); 
+                    gain.gain.setValueAtTime(0.1, now); gain.gain.linearRampToValueAtTime(0, now + 0.1); 
+                    osc.start(now); osc.stop(now + 0.1); 
+                }
+                else if (type === 'coin') { 
+                    osc.type = 'square'; osc.frequency.setValueAtTime(1000, now); osc.frequency.setValueAtTime(1500, now + 0.1); 
+                    gain.gain.setValueAtTime(0.05, now); gain.gain.linearRampToValueAtTime(0, now + 0.3); 
+                    osc.start(now); osc.stop(now + 0.3); 
+                }
+                else if (type === 'pop') { 
+                    osc.type = 'sine'; osc.frequency.setValueAtTime(400, now); 
+                    gain.gain.setValueAtTime(0.1, now); gain.gain.linearRampToValueAtTime(0, now + 0.1); 
+                    osc.start(now); osc.stop(now + 0.1); 
+                }
+                else if (type === 'type') { 
+                    osc.type = 'triangle'; osc.frequency.setValueAtTime(400, now); 
+                    gain.gain.setValueAtTime(0.02, now); gain.gain.linearRampToValueAtTime(0, now + 0.05); 
+                    osc.start(now); osc.stop(now + 0.05); 
+                }
+            }
+        };
+
+        // --- 游戏数据 ---
+        const gameState = {
+            round: 1, totalRounds: 10, budget: 100, politicalCapital: 100, publicSatisfaction: 70,
+            economic: 50, living: 50, environment: 50, resilience: 50,
+            history: [], eventHistory: [], statusEffects: [], failureModeTriggered: false,
+            pendingEvents: [], usedEventIds: [], usedProposalIds: [],
+            yearStartStats: {} 
+        };
+
+        const categoryMap = {
+            'd1o1': 'hor', 'd3o1': 'hor', 'd1o2': 'hor', 'd1o3': 'hor',
+            'd2o1': 'ver', 'd2o2': 'ver', 
+            'd3o3': 'exp', 'd4o3': 'exp', 'd2o3': 'exp', 'd3o2': 'exp',
+            'd4o1': 'env', 'd4o2': 'env', 'P01': 'env', 'P02': 'env', 'P03': 'env', 'P04': 'env'
+        };
+
+        const annualDecisions = [
+            { year: 1, title: "第一年：奠定产业基础", description: "作为新任市长，您需要为乐清的产业升级奠定基础。", options: [{ id: 'd1o1', name: '柳市"千亩百亿"智能电气小镇', baseCost: 35, description: '建设智能电气小镇，促进产业集聚效应', effects: { economic: 12, resilience: 15, living: 8 } }, { id: 'd2o1', name: '断路器核心部件攻关专项', baseCost: 30, description: '攻克产业链"卡脖子"环节', effects: { resilience: 20, living: -5 } }, { id: 'd3o1', name: '雁荡山旅游配套一体化', baseCost: 30, description: '推动旅游业转型', effects: { economic: 10, living: 10 } }] },
+            { year: 2, title: "第二年：完善基础设施", description: "完善基础设施是产业升级的重要支撑：", options: [{ id: 'd1o2', name: '乐清湾港区铁路支线接入', baseCost: 40, description: '完善交通网络，扩大港口经济腹地', effects: { economic: 10, resilience: 10, living: 5 } }, { id: 'd2o2', name: '头部企业"未来工厂"数字化补贴', baseCost: 45, description: '推动制造业数字化转型', effects: { economic: 15, resilience: 10, living: -8 } }, { id: 'd4o1', name: '电镀园区"零直排"改造', baseCost: 35, description: '治理环境外部性', effects: { environment: 20, living: 5 } }] },
+            { year: 3, title: "第三年：推动产业升级", description: "推动产业升级，提升产业附加值：", options: [{ id: 'd1o3', name: '翁垟街道"工业上楼"试点', baseCost: 25, description: '提高土地集约利用效率', effects: { economic: 8 } }, { id: 'd3o2', name: '大荆铁皮石斛全产业链基地', baseCost: 25, description: '发展特色农业', effects: { living: 15, economic: 5 } }, { id: 'd4o2', name: '流域红树林生态修复', baseCost: 30, description: '保护生态系统服务功能', effects: { environment: 15, resilience: 5, living: 5 } }] },
+            { year: 4, title: "第四年：拓展新兴产业", description: "在电气产业基础上，拓展新兴产业：", options: [{ id: 'd2o3', name: '上海-乐清"科创飞地"设立', baseCost: 30, description: '跨区域协同', effects: { resilience: 15, living: 5 } }, { id: 'd3o3', name: '乐清湾海洋工程装备基地', baseCost: 50, description: '增强产业韧性', effects: { economic: 15, resilience: 12, living: 8 } }, { id: 'd4o3', name: '沿海风电与光伏示范基地', baseCost: 55, description: '发展清洁能源', effects: { environment: 10, economic: 10, living: 5 } }] },
+            { year: 5, title: "第五年：深化产业升级", description: "深化产业升级，提升产业层次：", options: [{ id: 'd1o1', name: '柳市"千亩百亿"智能电气小镇', baseCost: 35, description: '建设智能电气小镇', effects: { economic: 12, resilience: 15, living: 8 } }, { id: 'd2o2', name: '头部企业"未来工厂"数字化补贴', baseCost: 45, description: '推动制造业数字化转型', effects: { economic: 15, resilience: 10, living: -8 } }, { id: 'd3o1', name: '雁荡山旅游配套一体化', baseCost: 30, description: '推动旅游业转型', effects: { economic: 10, living: 10 } }] },
+            { year: 6, title: "第六年：强化产业韧性", description: "增强产业韧性，应对市场波动：", options: [{ id: 'd1o2', name: '乐清湾港区铁路支线接入', baseCost: 40, description: '完善交通网络', effects: { economic: 10, resilience: 10, living: 5 } }, { id: 'd2o1', name: '断路器核心部件攻关专项', baseCost: 30, description: '攻克产业链"卡脖子"环节', effects: { resilience: 20, living: -5 } }, { id: 'd4o2', name: '流域红树林生态修复', baseCost: 30, description: '保护生态系统服务功能', effects: { environment: 15, resilience: 5, living: 5 } }] },
+            { year: 7, title: "第七年：提升创新能力", description: "加强创新能力建设：", options: [{ id: 'd1o3', name: '翁垟街道"工业上楼"试点', baseCost: 25, description: '提高土地集约利用效率', effects: { economic: 8 } }, { id: 'd2o3', name: '上海-乐清"科创飞地"设立', baseCost: 30, description: '跨区域协同', effects: { resilience: 15, living: 5 } }, { id: 'd4o1', name: '电镀园区"零直排"改造', baseCost: 35, description: '治理环境外部性', effects: { environment: 20, living: 5 } }] },
+            { year: 8, title: "第八年：优化产业结构", description: "优化产业结构：", options: [{ id: 'd2o2', name: '头部企业"未来工厂"数字化补贴', baseCost: 45, description: '推动制造业数字化转型', effects: { economic: 15, resilience: 10, living: -8 } }, { id: 'd3o2', name: '大荆铁皮石斛全产业链基地', baseCost: 25, description: '发展特色农业', effects: { living: 15, economic: 5 } }, { id: 'd4o3', name: '沿海风电与光伏示范基地', baseCost: 55, description: '发展清洁能源', effects: { environment: 10, economic: 10, living: 5 } }] },
+            { year: 9, title: "第九年：深化开放合作", description: "深化开放合作：", options: [{ id: 'd1o1', name: '柳市"千亩百亿"智能电气小镇', baseCost: 35, description: '建设智能电气小镇', effects: { economic: 12, resilience: 15, living: 8 } }, { id: 'd3o3', name: '乐清湾海洋工程装备基地', baseCost: 50, description: '增强产业韧性', effects: { economic: 15, resilience: 12, living: 8 } }, { id: 'd4o2', name: '流域红树林生态修复', baseCost: 30, description: '保护生态系统服务功能', effects: { environment: 15, resilience: 5, living: 5 } }] },
+            { year: 10, title: "第十年：推动高质量发展", description: "推动高质量发展：", options: [{ id: 'd1o2', name: '乐清湾港区铁路支线接入', baseCost: 40, description: '完善交通网络', effects: { economic: 10, resilience: 10, living: 5 } }, { id: 'd2o1', name: '断路器核心部件攻关专项', baseCost: 30, description: '攻克产业链"卡脖子"环节', effects: { resilience: 20, living: -5 } }, { id: 'd4o3', name: '沿海风电与光伏示范基地', baseCost: 55, description: '发展清洁能源', effects: { environment: 10, economic: 10, living: 5 } }] }
+        ];
+
+        const events = [
+            { id: 'E01', title: '【国际铜价暴涨】', background: '国际铜价大幅上涨，乐清电气产业面临原材料成本激增。', briefing: '市长，铜价暴涨将导致中小微企业面临倒闭潮。', choices: [{ text: '财政紧急纾困', effects: { budget: -30, living: 5 }, message: '保住了产业链，但消耗了预算。' }, { text: '市场自然淘汰', effects: { resilience: -15, economic: -10 }, message: '产业受损，失业率上升。' }] },
+            { id: 'E02', title: '【超强台风"利奇马"登陆】', background: '台风造成严重洪涝灾害，工业区受损。', briefing: '我们需要在救灾和生产之间做出平衡。', choices: [{ text: '全力救灾重建', effects: { budget: -25, publicSatisfaction: 5 }, message: '保护了生命财产，满意度提升。' }, { text: '优先保障生产', effects: { living: -15, environment: -10 }, message: '生产恢复，但民生受损。' }] },
+            { id: 'E03', title: '【温州民间借贷风波】', background: '民间借贷体系出现危机，信用面临崩塌。', briefing: '可能引发系统性风险，导致大量企业倒闭。', choices: [{ text: '政府介入维稳', effects: { politicalCapital: -15, budget: -20 }, message: '避免了严重失业，消耗了政治资本。' }, { text: '依法市场化处理', effects: { economic: -15, resilience: -10 }, message: '经济受损，失业率上升。' }] },
+            { id: 'E04', title: '【欧盟反倾销调查】', background: '欧盟发起反倾销调查，出口订单暴跌。', briefing: '贸易壁垒冲击出口导向型产业。', choices: [{ text: '鼓励海外建厂', effects: { resilience: 10, budget: -20 }, message: '增强了韧性，但部分岗位流失。' }, { text: '补贴技术升级', effects: { budget: -25 }, delayedEffects: [{ round: 2, effects: { resilience: 15 }, message: '技术升级成效显著！' }], message: '长期增强了产业韧性。' }] },
+            { id: 'E05', title: '【严重枯水期与限电】', background: '遭遇严重枯水期，电力供应紧张。', briefing: '能源危机影响生产生活。', choices: [{ text: '保民生', effects: { living: 10, economic: -10 }, message: '民生稳定，经济受损。' }, { text: '保生产', effects: { economic: 5, publicSatisfaction: -15 }, message: '经济稳定，满意度下降。' }] }
+        ];
+
+        const proposals = [
+            { id: 'P01', title: '【填海造房计划】', background: '地产商提议填海造地。', briefing: '能获得收入，但破坏生态。', choices: [{ text: '批准填海计划', effects: { budget: 80, living: 5 }, delayedEffects: [{ round: 2, effects: { environment: -25 }, message: '海湾生态退化！' }], message: '获得短期收入，埋下生态隐患。' }, { text: '拒绝并保护生态', effects: { politicalCapital: -10 }, message: '保护了生态，消耗了政治资本。' }] },
+            { id: 'P02', title: '【进口洋垃圾拆解】', background: '提议进口洋垃圾拆解回收。', briefing: '这是污染转移。', choices: [{ text: '批准进口', effects: { economic: 15 }, risk: { probability: 0.3, effect: { living: -20 }, message: '癌症村事件爆发！' }, message: '获得收益，面临健康风险。' }, { text: '严词拒绝', effects: { politicalCapital: -5 }, message: '保护了环境和人民健康。' }] },
+            { id: 'P03', title: '【放宽消防与安监标准】', background: '企业要求放宽标准。', briefing: '安全是产业基石。', choices: [{ text: '放宽标准', effects: { publicSatisfaction: 10 }, risk: { probability: 0.1, effect: { economic: -15 }, message: '重大事故爆发！' }, message: '短期提升满意度，隐患巨大。' }, { text: '坚持标准', effects: { publicSatisfaction: -5 }, message: '坚持了安全底线。' }] },
+            { id: 'P04', title: '【高污染火电厂引进】', background: '提议引进火电厂。', briefing: '将被高碳产业锁定。', choices: [{ text: '引进火电厂', effects: { economic: 12, budget: 10 }, statusEffects: [{ name: '碳锁定', rounds: 5, effect: { greenCostMultiplier: 0.5 } }], message: '解决限电，锁定了高碳路径。' }, { text: '拒绝并发展新能源', effects: { politicalCapital: -15 }, message: '为绿色转型赢得空间。' }] }
+        ];
+
+        const DOM = {
+            round: document.getElementById('round-badge'),
+            budget: document.getElementById('budget'),
+            politicalCapital: document.getElementById('political-capital'),
+            publicSatisfaction: document.getElementById('public-satisfaction'),
+            economicValue: document.getElementById('economic-value'),
+            livingValue: document.getElementById('living-value'),
+            environmentValue: document.getElementById('environment-value'),
+            resilienceValue: document.getElementById('resilience-value'),
+            economicProgress: document.getElementById('economic-progress'),
+            livingProgress: document.getElementById('living-progress'),
+            environmentProgress: document.getElementById('environment-progress'),
+            resilienceProgress: document.getElementById('resilience-progress'),
+            statusEffects: document.getElementById('status-effects'),
+            decisionTitle: document.getElementById('decision-title'),
+            decisionContent: document.getElementById('decision-content'),
+            secretaryText: document.getElementById('secretary-text'),
+            secretaryFace: document.getElementById('secretary-face'), 
+            eventModal: document.getElementById('event-modal'),
+            proposalModal: document.getElementById('proposal-modal'),
+            yearSummaryModal: document.getElementById('year-summary-modal'),
+            finalReportModal: document.getElementById('final-report-modal'),
+            finalReportGrid: document.getElementById('final-report-grid'),
+            gameYearDisplay: document.getElementById('game-year-display')
+        };
+
+        function initGame() {
+            document.getElementById('real-start-btn').addEventListener('click', () => {
+                AudioManager.init(); AudioManager.playSFX('click');
+                document.getElementById('start-screen').style.opacity = '0';
+                setTimeout(() => document.getElementById('start-screen').style.display = 'none', 500);
+                startSecretaryTyping("市长您好！我是您的专属秘书小吴。请您指示，我们该如何规划本年度的财政？");
+                recordYearStartStats();
+            });
+            
+            // 年度总结按钮逻辑 (关键修复：检查年份)
+            document.getElementById('next-year-btn').addEventListener('click', () => {
+                AudioManager.playSFX('click');
+                DOM.yearSummaryModal.classList.remove('show');
+                setTimeout(() => {
+                    DOM.yearSummaryModal.style.display = 'none';
+                    if (gameState.round > gameState.totalRounds) {
+                        endGame();
+                    } else {
+                        renderDecision();
+                        startSecretaryTyping(`第${gameState.round}年开始了，请审阅新的决策文件。`);
+                    }
+                }, 300);
+            });
+
+            document.getElementById('early-retire-btn').addEventListener('click', () => {
+                AudioManager.playSFX('click');
+                DOM.yearSummaryModal.classList.remove('show');
+                DOM.yearSummaryModal.style.display = 'none';
+                endGame();
+            });
+
+            document.getElementById('restart-btn').addEventListener('click', () => {
+                AudioManager.playSFX('click');
+                restartGame();
+            });
+            
+            renderDecision();
+            updateUI(false); 
+            setupDelegatedListeners();
+        }
+
+        let typingInterval;
+        function startSecretaryTyping(text) {
+            clearInterval(typingInterval);
+            DOM.secretaryText.textContent = "";
+            DOM.secretaryFace.classList.add('talking');
+            let i = 0;
+            typingInterval = setInterval(() => {
+                DOM.secretaryText.textContent += text.charAt(i);
+                if(i % 3 === 0) AudioManager.playSFX('type');
+                i++;
+                if (i >= text.length) { clearInterval(typingInterval); DOM.secretaryFace.classList.remove('talking'); }
+            }, 50);
+        }
+
+        function deepClone(obj) { return JSON.parse(JSON.stringify(obj)); }
+
+        function recordYearStartStats() {
+            gameState.yearStartStats = {
+                budget: gameState.budget,
+                economic: gameState.economic,
+                living: gameState.living,
+                environment: gameState.environment,
+                resilience: gameState.resilience,
+                politicalCapital: gameState.politicalCapital,
+                publicSatisfaction: gameState.publicSatisfaction
+            };
+        }
+
+        function renderDecision() {
+            // 防御性编程：防止数组越界
+            if(gameState.round > annualDecisions.length) { endGame(); return; }
+            
+            const decisionData = annualDecisions[gameState.round - 1];
+            DOM.decisionTitle.textContent = decisionData.title;
+            DOM.round.textContent = `YEAR ${gameState.round}`;
+            DOM.gameYearDisplay.textContent = `第 ${gameState.round} 年 / 共 10 年`;
+            
+            DOM.decisionContent.innerHTML = `
+                <div class="year-desc">${decisionData.description}</div>
+                ${decisionData.options.map(o => `
+                    <div class="option-card">
+                        <div class="option-header">
+                            <div class="opt-name">${o.name}</div>
+                            <div class="opt-cost-badge">成本: <span id="cost-${o.id}">0</span> / ${o.baseCost} 亿</div>
+                        </div>
+                        <div style="font-size:0.9rem; color:#666;">${o.description}</div>
+                        <input type="range" class="budget-slider" data-option-id="${o.id}" id="slider-${o.id}" min="0" max="${o.baseCost * 2}" value="0" step="5">
+                        <div class="effect-preview" id="effects-${o.id}"></div>
+                    </div>
+                `).join('')}
+                <div class="action-bar">
+                    <button class="btn-game btn-reset" id="reset-btn">↺ 重置</button>
+                    <button class="btn-game btn-confirm" id="confirm-btn">✔ 确认决策</button>
+                </div>
+            `;
+            
+            decisionData.options.forEach(o => updateOptionEffects(o, 0, document.getElementById(`effects-${o.id}`)));
+            updateTotalCost();
+        }
+
+        function setupDelegatedListeners() {
+            DOM.decisionContent.addEventListener('input', (e) => {
+                if (e.target.classList.contains('budget-slider')) {
+                    const opt = annualDecisions[gameState.round - 1].options.find(o => o.id === e.target.getAttribute('data-option-id'));
+                    if (opt) {
+                        document.getElementById(`cost-${opt.id}`).textContent = e.target.value;
+                        updateOptionEffects(opt, parseInt(e.target.value), document.getElementById(`effects-${opt.id}`));
+                        updateTotalCost();
+                    }
+                }
+            });
+            DOM.decisionContent.addEventListener('click', (e) => {
+                if (e.target.id === 'reset-btn') {
+                    AudioManager.playSFX('click');
+                    document.querySelectorAll('.budget-slider').forEach(s => { s.value = 0; s.dispatchEvent(new Event('input', {bubbles: true})); });
+                } else if (e.target.id === 'confirm-btn') {
+                    AudioManager.playSFX('coin');
+                    confirmDecision();
+                }
+            });
+        }
+
+        function updateOptionEffects(option, cost, display) {
+            display.innerHTML = '';
+            const ratio = cost / option.baseCost;
+            if (ratio === 0) return;
+            Object.entries(option.effects).forEach(([k, v]) => {
+                const val = Math.round(v * ratio);
+                if (val !== 0) {
+                    const label = {economic:'经济', living:'生活', environment:'生态', resilience:'韧性'}[k] || k;
+                    const color = {economic:'#3498db', living:'#2ecc71', environment:'#1abc9c', resilience:'#9b59b6'}[k];
+                    display.innerHTML += `<span class="effect-tag" style="background:${color}22; color:${color}">${label} ${val>0?'+':''}${val}</span>`;
+                }
+            });
+        }
+
+        function updateStat(key, change) {
+            if (change === 0) return;
+            let val = gameState[key] + change;
+            gameState[key] = key === 'budget' ? Math.max(0, val) : Math.max(0, Math.min(100, val));
+            const domId = {budget:'budget',politicalCapital:'political-capital',publicSatisfaction:'public-satisfaction'}[key]||`${key}-value`;
+            const el = document.getElementById(domId);
+            if (el) {
+                spawnFloatingText(domId, change);
+                el.style.transform = 'scale(1.2)';
+                setTimeout(() => el.style.transform = 'scale(1)', 200);
+            }
+        }
+
+        function spawnFloatingText(elementId, change) {
+            const target = document.getElementById(elementId);
+            if (!target) return;
+            const rect = target.getBoundingClientRect();
+            const floatEl = document.createElement('div');
+            floatEl.className = `floating-text ${change > 0 ? 'float-plus' : 'float-minus'}`;
+            floatEl.textContent = (change > 0 ? '+' : '') + change;
+            floatEl.style.left = (rect.left + rect.width/2) + 'px';
+            floatEl.style.top = rect.top + 'px';
+            document.body.appendChild(floatEl);
+            setTimeout(() => floatEl.remove(), 1500);
+        }
+
+        function updateTotalCost() {
+            let total = 0;
+            annualDecisions[gameState.round-1].options.forEach(o => total += parseInt(document.getElementById(`slider-${o.id}`).value));
+            const btn = document.getElementById('confirm-btn');
+            if (total > gameState.budget) { 
+                btn.disabled = true; btn.textContent = `超支 ${total - gameState.budget}亿`; btn.style.background = '#bdc3c7';
+            } else { 
+                btn.disabled = false; btn.textContent = '✔ 确认决策'; btn.style.background = '';
+            }
+        }
+
+        function confirmDecision() {
+            const opts = []; let cost = 0;
+            annualDecisions[gameState.round-1].options.forEach(o => {
+                const val = parseInt(document.getElementById(`slider-${o.id}`).value);
+                if (val > 0) {
+                    const effects = {}; Object.entries(o.effects).forEach(([k,v]) => effects[k] = Math.round(v * (val/o.baseCost)));
+                    opts.push({...o, actualCost: val, actualEffects: effects});
+                    cost += val;
+                }
+            });
+            opts.forEach(o => Object.entries(o.actualEffects).forEach(([k,v]) => updateStat(k, v)));
+            updateStat('budget', Math.floor(gameState.economic*0.3 + gameState.resilience*0.2) - cost);
+            gameState.history.push({round: gameState.round, options: deepClone(opts)});
+            
+            updateUI(true);
+            
+            if (checkGameOver()) return;
+            
+            triggerRandomEvents();
+            processNextEvent();
+        }
+
+        function triggerRandomEvents() {
+            const count = Math.floor(Math.random() * 2) + 1;
+            for(let i=0; i<count; i++) {
+                const isEvt = Math.random() < 0.5;
+                const pool = isEvt ? events : proposals;
+                const used = isEvt ? gameState.usedEventIds : gameState.usedProposalIds;
+                const available = pool.filter(e => !used.includes(e.id));
+                if (available.length) {
+                    const item = available[Math.floor(Math.random() * available.length)];
+                    gameState.pendingEvents.push({type: isEvt?'event':'proposal', data: item});
+                    used.push(item.id);
+                }
+            }
+        }
+
+        // --- 修复点：处理事件选择的核心函数 ---
+        function handleChoice(eventData, choiceIndex, modalEl) {
+            const choice = eventData.choices[choiceIndex];
+            
+            // 应用效果
+            if (choice.effects) {
+                Object.entries(choice.effects).forEach(([k, v]) => updateStat(k, v));
+            }
+            
+            // 记录事件历史
+            gameState.eventHistory.push({
+                id: eventData.id,
+                title: eventData.title,
+                choice: choice.text,
+                round: gameState.round
+            });
+
+            // 秘书反馈
+            startSecretaryTyping(choice.message);
+            updateUI(true);
+
+            // 检查是否结束
+            if (checkGameOver()) {
+                modalEl.classList.remove('show');
+                setTimeout(() => modalEl.style.display = 'none', 300);
+                return;
+            }
+
+            // 关闭当前弹窗并处理下一个
+            modalEl.classList.remove('show');
+            setTimeout(() => {
+                modalEl.style.display = 'none';
+                processNextEvent();
+            }, 300);
+        }
+
+        function processNextEvent() {
+            if (gameState.pendingEvents.length) {
+                const next = gameState.pendingEvents.shift();
+                showModal(next.type === 'event' ? DOM.eventModal : DOM.proposalModal, next.data, next.type);
+            } else {
+                showYearSummary(); 
+            }
+        }
+
+        function showModal(el, data, type) {
+            AudioManager.playSFX('pop');
+            const prefix = type === 'event' ? 'event' : 'proposal';
+            document.getElementById(`${prefix}-title`).textContent = data.title;
+            document.getElementById(`${prefix}-background`).textContent = data.background;
+            document.getElementById(`${prefix}-briefing`).textContent = data.briefing;
+            const c = document.getElementById(`${prefix}-choices`); c.innerHTML = '';
+            
+            data.choices.forEach((ch, idx) => {
+                const btn = document.createElement('div'); 
+                btn.className = 'choice-btn'; 
+                btn.innerHTML = `<strong>${ch.text}</strong>`;
+                btn.onclick = () => {
+                    AudioManager.playSFX('click');
+                    handleChoice(data, idx, el); // 调用修复后的函数
+                };
+                c.appendChild(btn);
+            });
+            el.style.display = 'flex'; void el.offsetWidth; el.classList.add('show');
+        }
+
+        function showYearSummary() {
+            gameState.round++; // 增加年份索引
+            
+            const stats = ['economic', 'living', 'environment', 'resilience', 'budget'];
+            const labels = {'economic':'经济实力', 'living':'人民生活', 'environment':'生态环境', 'resilience':'产业韧性', 'budget':'财政结余'};
+            let html = '';
+            
+            stats.forEach(key => {
+                const current = gameState[key];
+                const start = gameState.yearStartStats[key] || current; // 防止第一年报错
+                const diff = current - start;
+                const sign = diff > 0 ? '+' : '';
+                const colorClass = diff >= 0 ? 'pos' : 'neg';
+                
+                html += `
+                    <div class="delta-item">
+                        <div style="font-size:0.8rem; color:#666;">${labels[key]}</div>
+                        <div class="delta-val ${colorClass}">${sign}${diff} <span style="font-size:0.8rem; color:#333;">(当前: ${current})</span></div>
+                    </div>
+                `;
+            });
+            
+            document.getElementById('year-summary-grid').innerHTML = html;
+            recordYearStartStats();
+            
+            DOM.yearSummaryModal.style.display = 'flex'; void DOM.yearSummaryModal.offsetWidth; DOM.yearSummaryModal.classList.add('show');
+            AudioManager.playSFX('coin');
+        }
+
+        function updateUI(animate = false) {
+            DOM.budget.textContent = gameState.budget;
+            DOM.politicalCapital.textContent = gameState.politicalCapital;
+            DOM.publicSatisfaction.textContent = gameState.publicSatisfaction;
+            DOM.economicValue.textContent = gameState.economic;
+            DOM.livingValue.textContent = gameState.living;
+            DOM.environmentValue.textContent = gameState.environment;
+            DOM.resilienceValue.textContent = gameState.resilience;
+            DOM.economicProgress.style.width = `${gameState.economic}%`;
+            DOM.livingProgress.style.width = `${gameState.living}%`;
+            DOM.environmentProgress.style.width = `${gameState.environment}%`;
+            DOM.resilienceProgress.style.width = `${gameState.resilience}%`;
+            DOM.statusEffects.innerHTML = gameState.statusEffects.map(e => `<span class="buff-tag">${e.name}(${e.rounds})</span>`).join('');
+        }
+
+        function checkGameOver() {
+            if ([gameState.economic, gameState.living, gameState.environment, gameState.resilience, gameState.politicalCapital, gameState.publicSatisfaction].some(v => v <= 0) || gameState.budget < 0) {
+                alert("由于关键指标归零或财政破产，任期提前结束！");
+                endGame(); return true;
+            } return false;
+        }
+
+        function endGame() {
+            const reportData = {
+                hor: { title: '横向：延长产业链与配套', items: [], cost: 0, theme: 'hor', icon: '↔️' },
+                ver: { title: '纵向：技术升级与攻关', items: [], cost: 0, theme: 'ver', icon: '↕️' },
+                exp: { title: '拓展：新兴产业与结构平衡', items: [], cost: 0, theme: 'exp', icon: '✨' },
+                env: { title: '人地协调：环保与安监', items: [], cost: 0, theme: 'env', icon: '🌿' },
+                evt: { title: '突发事件应对结果', items: [], cost: 0, theme: 'evt', icon: '🚨' }
+            };
+
+            gameState.history.forEach(r => {
+                r.options.forEach(o => {
+                    const catKey = categoryMap[o.id] || 'env';
+                    reportData[catKey].items.push({ name: o.name, val: `${o.actualCost}亿` });
+                    reportData[catKey].cost += o.actualCost;
+                });
+            });
+
+            gameState.eventHistory.forEach(evt => {
+                const catKey = evt.id.startsWith('P') ? (categoryMap[evt.id] || 'env') : 'evt';
+                reportData[catKey].items.push({ name: evt.title, val: evt.choice });
+            });
+
+            let html = '';
+            let delay = 0;
+            
+            Object.values(reportData).forEach(cat => {
+                if(cat.items.length > 0) {
+                    html += `
+                    <div class="summary-card card-${cat.theme}" style="animation-delay: ${delay}s">
+                        <h3>${cat.icon} ${cat.title}</h3>
+                        ${cat.cost > 0 ? `<div style="margin-bottom:10px; font-size:0.8rem; color:#888;">累计投入: ${cat.cost}亿元</div>` : ''}
+                        <ul class="report-list">
+                            ${cat.items.map(item => `
+                                <li class="report-item">
+                                    <span>${item.name}</span>
+                                    <span class="item-val">${item.val}</span>
+                                </li>
+                            `).join('')}
+                        </ul>
+                    </div>
+                    `;
+                    delay += 0.2;
+                }
+            });
+
+            DOM.finalReportGrid.innerHTML = html;
+            DOM.finalReportModal.style.display = 'flex'; void DOM.finalReportModal.offsetWidth; DOM.finalReportModal.classList.add('show');
+            AudioManager.playSFX('coin');
+        }
+
+        function restartGame() {
+            window.location.reload(); 
+        }
+
+        window.onload = initGame;
+    </script>
+</body>
+</html>
+```
